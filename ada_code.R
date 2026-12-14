@@ -203,6 +203,18 @@ sum(complete.cases(nhats[, c(
 # Install and load survey package
 install.packages("survey")
 library(survey)
+# Define study variables
+study_variables <- c(
+  "functional_limitation",
+  "diabetes",
+  "vigorous_activity",
+  "age",
+  "gender",
+  "race_ethnicity",
+  "marital_status",
+  "education",
+  "income"
+)
 # Identify participants with complete data
 nhats$complete_case <- complete.cases(
   nhats[, study_variables])
@@ -603,7 +615,7 @@ nhats_complete_design <- update(
     income_10000 == 0,
     0,
     income_10000 * log(income_10000)
-  )
+  ))
   # The Box-Tidwell-type test indicated a violation
   # of linearity in the logit for income (p = 0.004).
   # Therefore, income is categorized using the thresholds
@@ -646,8 +658,6 @@ nhats_complete_design <- update(
     nhats_complete_design$variables$functional_limitation,
     nhats_complete_design$variables$income_cat
   )
-)
-
 # Fit survey-weighted Box-Tidwell-type model
 model_linearity <- svyglm(
   functional_limitation ~ diabetes +
@@ -661,7 +671,6 @@ model_linearity <- svyglm(
   design = nhats_complete_design,
   family = quasibinomial()
 )
-
 summary(model_linearity)
 # Revised adjusted logistic regression model
 # Income is included as a categorical variable
@@ -696,16 +705,6 @@ cooks_d <- cooks.distance(model3)
 cutoff <- 4 / nobs(model3)
 cutoff
 # Plot Cook's distance
-# Check cell counts after excluding
-# potentially influential observations
-table(
-  nhats_sensitivity_design$variables$functional_limitation,
-  nhats_sensitivity_design$variables$diabetes
-)
-table(
-  nhats_sensitivity_design$variables$functional_limitation,
-  nhats_sensitivity_design$variables$age
-)
 plot(
   cooks_d,
   type = "h",
@@ -720,6 +719,16 @@ abline(h = cutoff, col = "red", lty = 2)
 nhats_sensitivity_design <- subset(
   nhats_complete_design,
   cooks_d < cutoff
+)
+# Check cell counts after excluding
+# potentially influential observations
+table(
+  nhats_sensitivity_design$variables$functional_limitation,
+  nhats_sensitivity_design$variables$diabetes
+)
+table(
+  nhats_sensitivity_design$variables$functional_limitation,
+  nhats_sensitivity_design$variables$age
 )
 # Calculate the proportion of observations retained
 nrow(nhats_sensitivity_design$variables) /
